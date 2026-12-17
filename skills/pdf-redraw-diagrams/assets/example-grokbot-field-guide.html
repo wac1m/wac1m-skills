@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>How David Andre reverse-engineered Grokbot and shipped an open-source clone</title>
+<style>
+@page { size:A4; margin:18mm 18mm 16mm 18mm;
+ @bottom-left { content:"How David Andre reverse-engineered Grokbot"; font-family:"Noto Sans",Arial,sans-serif; font-size:8.5pt; color:#999; }
+ @bottom-right { content:counter(page) " / " counter(pages); font-family:"Noto Sans",Arial,sans-serif; font-size:8.5pt; color:#999; } }
+*{box-sizing:border-box}
+body{font-family:"Noto Sans","Liberation Sans",Arial,sans-serif;font-size:10.8pt;line-height:1.62;color:#222;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{break-after:page;page-break-after:always}
+.page:last-child{break-after:auto}
+h1{font-size:25pt;line-height:1.16;letter-spacing:-.02em;margin:4px 0 10px;font-weight:700}
+h2{font-size:16pt;line-height:1.25;letter-spacing:-.01em;margin:0 0 10px;font-weight:700}
+h3{font-size:12pt;margin:20px 0 7px;font-weight:700}
+p{margin:0 0 9px}
+.kicker{color:#b03024;font-weight:700;letter-spacing:.14em;font-size:9pt;text-transform:uppercase}
+.kicker-line{width:56px;height:3px;background:#b03024;margin:8px 0 14px}
+.meta{color:#777;font-size:10.5pt;line-height:1.55}
+.meta a{color:#777;text-decoration:none}
+.note{color:#888;font-style:italic;font-size:9.8pt;line-height:1.55}
+.hand{font-family:"Kalam",cursive;color:#b03024;font-size:12.5pt;line-height:1.35}
+.hand-dark{font-family:"Kalam",cursive;color:#333;font-size:11.5pt}
+hr{border:none;border-top:1px solid #ddd;margin:18px 0}
+ul{margin:0 0 12px;padding-left:18px} li{margin-bottom:6px} li::marker{color:#b03024}
+table{width:100%;border-collapse:collapse;font-size:10.3pt;line-height:1.5;margin:12px 0}
+th{background:#f1f1f4;text-align:left;padding:8px 10px;font-size:10pt}
+td{padding:6px 10px;border-top:1px solid #e3e3e7;vertical-align:top}
+.quote{border-left:3px solid #b03024;background:#fdf6f3;padding:12px 16px;margin:14px 0;font-size:10.8pt}
+figcaption{font-size:9.8pt;color:#888;font-style:italic;line-height:1.55;margin-top:10px}
+/* Pocock-style flow boxes */
+.flow{margin:14px 0}
+.flow-title{color:#b03024;font-weight:700;font-size:11pt;margin-bottom:12px}
+.fbox{background:#eef0f7;border:1px solid #ccd1e4;border-radius:6px;padding:11px 16px;margin:0 auto;max-width:88%}
+.fbox.wide{max-width:100%}
+.fbox.pink{background:#fdf0ee;border-color:#e3b8b0}
+.fbox.white{background:#fff}
+.fbox b{display:block;font-size:11pt;margin-bottom:2px}
+.fbox span{color:#555;font-size:10pt;line-height:1.5}
+.darrow{text-align:center;color:#999;font-size:13pt;line-height:1.25;margin:3px 0}
+.row{display:flex;gap:14px}.row>*{flex:1}
+.row .arrow{align-self:center;text-align:center;color:#999;flex:0 0 24px;font-size:14pt}
+.ts{display:inline-block;background:#b03024;color:#fff;font-weight:700;font-size:8.5pt;padding:2px 7px;border-radius:3px;margin-right:8px;font-family:"Noto Sans",Arial}
+/* screenshot redraws */
+.shot{border:1.5px solid #222;border-radius:6px;overflow:hidden;font-size:9.3pt;line-height:1.5;margin:12px 0 6px}
+.shot-h{background:#f4f4f4;padding:7px 12px;border-bottom:1px solid #ddd;display:flex;gap:6px;align-items:center;color:#666;font-size:9pt}
+.dot{width:9px;height:9px;border-radius:50%;background:#ccc}.dot.r{background:#e05545}.dot.y{background:#e0b045}.dot.g{background:#4caf6d}
+.shot-b{padding:16px 18px;background:#111;color:#ddd}
+.msg{background:#262626;border-radius:8px;padding:10px 13px;margin:9px 0;color:#ccc;max-width:92%}
+.bubble{background:#2e5aa8;color:#fff;border-radius:10px;padding:8px 12px;max-width:72%;margin:10px 0 10px auto}
+.pill{display:inline-block;border:1px solid #555;border-radius:20px;padding:3px 10px;color:#bbb;margin:3px 3px 0 0;font-size:8.5pt}
+.btn{display:inline-block;background:#b6f09c;color:#111;font-weight:700;border-radius:6px;padding:4px 11px;font-size:9pt}
+.side{color:#999}.side div{padding:4px 0}.side .on{color:#fff}
+.botgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.bot{border:1px solid #d5d5dd;border-radius:5px;padding:8px;font-size:7.8pt;line-height:1.45;background:#fff;color:#333}
+.av{width:14px;height:14px;border-radius:50%;display:inline-block;vertical-align:-3px;margin-right:4px}
+.tag{display:inline-block;background:#222;color:#fff;border-radius:10px;padding:2px 8px;font-size:7.6pt;margin:2px 2px 2px 0}
+.tag.red{background:#c0392b}
+.file{display:flex;justify-content:space-between;gap:12px;padding:7px 2px;border-bottom:1px solid #e8e8ec;font-size:9.3pt}
+.badge{background:#111;color:#fff;border-radius:11px;padding:2px 9px;font-size:8.5pt}
+.toc div{display:flex;justify-content:space-between;padding:5.5px 0;border-bottom:1px dotted #c9c9cf;font-size:10.3pt}
+.toc .n{color:#b03024;font-weight:700;margin-right:12px}
+.cap{font-size:10pt;color:#888;margin:6px 0 0}
+.small{font-size:9.3pt;color:#777;line-height:1.5}
+.arch{border:1.5px solid #333;border-radius:8px;padding:14px;background:#fff}
+</style></head><body>
+
+<!-- PAGE 1 : title + summary + complete contents -->
+<div class="page">
+<div class="kicker">Field Guide · December 2026</div><div class="kicker-line"></div>
+<h1>How David Andre reverse-engineered Grokbot and shipped an open-source clone</h1>
+<p class="meta">David Andre · 56:54 · Build your own open-source Grok Bot: here&rsquo;s how<br>
+A field guide to parallel agents, screenshot-first specs and agent loops.</p>
+<h3 style="color:#b03024;margin-top:22px">Summary and notes</h3>
+<p><strong>The speed doesn&rsquo;t come from typing faster — it comes from running many isolated agents in parallel, specifying with screenshots instead of prose, deploying to production almost immediately, and then encoding repetitive work into agent loops so the human stops being the bottleneck.</strong></p>
+<p>He starts a fleet of agents before any plan exists, asks the Grokbot product itself how it works, rebuilds that architecture as an open-source clone (“SuperBot”), ships it to a cheap VPS, and then removes himself from repetitive work by turning it into agent loops. The video is partly a sponsorship/pitch for Hostinger and the author&rsquo;s own tool (Cloudroom in the transcript); the method below is separated from the pitch.</p>
+<h3 style="margin-top:18px">Contents</h3>
+<div class="toc">
+<div><span><span class="n">01</span>The setup he builds on</span><span>2</span></div>
+<div><span><span class="n">02</span>Start several agents immediately; skip the planning phase</span><span>2</span></div>
+<div><span><span class="n">03</span>Reverse-engineering = just asking the product</span><span>3</span></div>
+<div><span><span class="n">04</span>Deploy early and test in production</span><span>5</span></div>
+<div><span><span class="n">05</span>Orchestrating the fleet</span><span>8</span></div>
+<div><span><span class="n">06</span>Agent loops: remove yourself from the loop</span><span>10</span></div>
+<div><span><span class="n">07</span>Prompt / technique cheat sheet</span><span>11</span></div>
+<div><span>Tool / skill map</span><span>12</span></div>
+<div><span>Transferable principles</span><span>12</span></div>
+<div><span>The one-paragraph version</span><span>12</span></div>
+</div>
+<p class="hand" style="margin-top:16px">the whole trick, on one page: parallel agents + screenshots + ship early + loops &#8594;</p>
+</div>
+
+<!-- PAGE 2 : sections 01-02 -->
+<div class="page">
+<h2>1. The setup he builds on</h2>
+<p>Five things make the workflow possible:</p>
+<ul>
+<li>An AI development environment (transcript: <strong>Cloudroom</strong>, his own free/open-source ADE, ~2k stars) that can use <strong>any harness</strong> — Claude Code CLI, Codex CLI, Cursor, Pi, Hermes, OpenCode — and run both <strong>local and cloud agents</strong>, each in its own Linux sandbox. He claims hundreds of agents at once while his laptop just records 4K video and stays cool.</li>
+<li><strong>&ldquo;Mac Access&rdquo;:</strong> cloud agents can act on his MacBook when needed (write to the clipboard so credentials never enter chat history, open browser tabs, run the dev server locally, take screenshots).</li>
+<li>A frontier model on medium/high effort (transcript: &ldquo;Opus 5.5&rdquo;). High is enough for most tasks; <strong>extra high for larger changes</strong>; he avoids max because it is slow and verbose. He pays for multiple subscriptions ($800 Claude Code, $200 Codex, $200 Cursor) and says the speed would be impossible otherwise.</li>
+<li>30+ Raycast snippets for prompts he repeats — &ldquo;any prompt you see me use a lot, I have a snippet for.&rdquo; Slash commands for renaming threads and changing reasoning effort.</li>
+<li>A single <strong>VPS</strong> (Hostinger, sponsor) for frontend, backend, database and analytics.</li>
+</ul>
+<h2 style="margin-top:22px">2. Start several agents immediately; skip the planning phase</h2>
+<p>He starts the fleet before the plan exists. Create the project and give a tiny kickoff prompt:</p>
+<div class="quote">&ldquo;We&rsquo;re going to build an open source version of Grokbot. Set up this repo, basic README, basic structure, then ask me a bit more info. Be very concise.&rdquo;</div>
+<p>Launch <strong>multiple agents with distinct roles</strong> right away — one researching, one for the UI, one for docs, one for the backend. Put standing rules in a root-level <code>AGENTS.md</code> immediately: &ldquo;make all answers very concise and always answer in short plain English&rdquo;; &ldquo;build as much of it in Rust as possible.&rdquo; Git hygiene is delegated too: &ldquo;use GitHub CLI … create a new repo under my personal account, make it open source, name it the same as this folder, stage all files, write a commit comment, push, and create a proper .gitignore.&rdquo;</p>
+<div class="flow"><div class="flow-title">The fleet, before any plan exists</div>
+<div class="fbox"><b>Research agent</b><span>browse the web, learn how Grokbot works — &ldquo;we&rsquo;re self-hosting on our own VPS&rdquo;</span></div><div class="darrow">&#8595;</div>
+<div class="fbox"><b>UI + docs + backend agents</b><span>distinct roles, isolated sandboxes, one shared repo — launched minutes apart</span></div></div>
+</div>
+
+<!-- PAGE 3 : quote + voice prompting screenshot + section 3 start -->
+<div class="page">
+<div class="quote"><i>&ldquo;You don&rsquo;t want to be in the planning phase forever. You notice I didn&rsquo;t do almost any planning phase, I just jumped straight into it and started building … you wanna get out there, get real users, get it hosted, deployed, and start testing as fast as you can.&rdquo;</i><br><span class="kicker" style="color:#888">David Andre, on skipping the planning phase</span></div>
+<div class="shot"><div class="shot-h"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-left:6px;color:#6aa84f;font-weight:700">cloudroom.</span></div>
+<div style="display:flex;background:#111;color:#ddd"><div style="width:30%;padding:14px;border-right:1px solid #2c2c2c" class="side"><div>+ New thread</div><div>&#9711; Plugins</div><div>&infin; Loops</div><div>&middot;&middot;&middot; More</div><hr style="border-color:#333;margin:10px 0"><div>ops &#8250;</div><div>youtube-alpha &#8250;</div><div>meta-repo &#8250;</div><div class="on">open-grok-bot</div><div>&nbsp;&nbsp;codebase architecture design</div><div>&nbsp;&nbsp;build open source grokbot</div></div>
+<div style="flex:1;padding:18px;background:#0f0f0f"><div style="background:#2a2a2a;border:1px solid #3d3d3d;border-radius:8px;padding:14px 16px;color:#999">Build anything&hellip;&nbsp;&nbsp;@ to tag an Agent<br><br><span style="font-size:8.5pt">&#10033; Opus 5.5 1M &nbsp;|&nbsp; High</span> <span style="float:right"><span class="btn">&#8593;</span></span></div>
+<div><span class="pill">&#9635; open-grok-bot</span><span class="pill">&#9729; Cloud</span><span class="pill">&#1045; Branch from: main</span></div>
+<div style="margin-top:42px;font-size:21pt;font-weight:800;color:#fff">*voice prompting</div></div></div></div>
+<p class="cap"><span class="ts">04:30</span>Voice-prompting an agent while other agents work in parallel — screenshot redrawn.</p>
+<h2 style="margin-top:24px">3. Reverse-engineering = just asking the product</h2>
+<p>He creates a &ldquo;Technical Explainer&rdquo; bot <i>inside</i> Grokbot and asks in plain English: &ldquo;Tell me about your VM, what are the specs?&rdquo; It reveals Debian 13, kernel 6.12, 8 vCPU Xeon, 15 GB RAM, 128 GB disk, no GPU, running in a container. Then he asks again:</p>
+<div class="quote">&ldquo;Tell me more about the architecture — how you communicate with the other bots, what permissions and tools you have, can you create new bots yourself? Explain it on a technical level.&rdquo;</div>
+<p>The trick for handling the answer: copy it, wrap it in XML tags, and hand it to a docs agent: &ldquo;This is what Grokbot revealed about its internal workings. Document this in this repo in concise, modular background files.&rdquo;</p>
+</div>
+
+<!-- PAGE 4 : architecture diagram full page -->
+<div class="page">
+<h2>How Grok Bot probably works under the hood</h2>
+<p class="note">One shared linux vm for all your bots, but every bot gets its own little world. Based on what grok bot told me about its own vm · nov 15, 2026 · our guess, not official.</p>
+<div class="flow">
+<div class="row"><div class="fbox white"><b>you</b><span>mac app · phone · slack</span></div><div class="arrow">&#8594;</div><div class="fbox white"><b>grok bot app + api</b><span>chats, accounts, sync</span></div><div class="arrow">&#8594;</div><div class="fbox white"><b>your vm</b><span>one per account, always on</span></div></div>
+</div>
+<div class="arch">
+<div style="display:flex;justify-content:space-between"><b>one linux vm, shared by all your bots</b><span class="small">uptime 15h 42m</span></div>
+<div style="margin:9px 0"><span class="tag">debian 13 · kernel 6.12</span><span class="tag">8 vCPU intel xeon</span><span class="tag red">15 GB ram · no swap · ~2 GB free</span><span class="tag">128 GB disk</span><span class="tag">no gpu</span><span class="tag">runs in a container · /dev/vdb</span></div>
+<div class="fbox white wide" style="margin:10px 0"><b>supervisor · systemd</b><span>starts every bot, restarts it when it crashes, collects its logs</span></div>
+<p class="small" style="margin:8px 0 5px">each bot: its own linux user (or container)</p>
+<div class="botgrid">
+<div class="bot"><span class="av" style="background:#5ec97a"></span><b>calorie tracker</b><br>own home folder<br>own .env secrets<br>MemoryMax= · CPUQuota=</div>
+<div class="bot"><span class="av" style="background:#f2a541"></span><b>time auditor</b><br>own home folder<br>own .env secrets<br>MemoryMax= · CPUQuota=</div>
+<div class="bot"><span class="av" style="background:#e05555"></span><b>todoist</b><br>own home folder<br>own .env secrets<br>MemoryMax= · CPUQuota=</div>
+<div class="bot"><span class="av" style="background:#6a8caf"></span><b>github viewer</b><br>own home folder<br>own .env secrets<br>MemoryMax= · CPUQuota=</div>
+<div class="bot"><span class="av" style="background:#9b6dd6"></span><b>discord manager</b><br>own home folder<br>own .env secrets<br>MemoryMax= · CPUQuota=</div>
+</div>
+<p class="small" style="margin:10px 0 5px">shared by every bot</p>
+<div class="botgrid">
+<div class="bot" style="background:#eaf2fb"><b>scheduler</b><br>routines · &ldquo;every morning do x&rdquo;<br>cron · systemd timers</div>
+<div class="bot" style="background:#eef7ee"><b>message bus</b><br>bot-to-bot inbox · log of who asked whom<br>redis · sqlite</div>
+<div class="bot" style="background:#fdf3e3"><b>state vs scratch</b><br>memory, history, logins: kept + backed up<br>the rest: disposable</div>
+<div class="bot" style="background:#fdecea"><b>guardrails</b><br>asks before anything risky:<br>delete, send email, spend money</div>
+<div class="bot" style="background:#f1eafd"><b>observability</b><br>per-bot cpu + ram, crash-loop alerts<br>journald</div>
+</div>
+</div>
+<div class="row" style="margin-top:10px"><div class="fbox white"><b>model apis</b><span>grok · claude · gpt · any model</span></div><div class="fbox white"><b>the internet</b><span>browser, your apps, connectors</span></div></div>
+<figcaption><b>Figure 1.</b> The reverse-engineered architecture, drawn live on a whiteboard at 12:30 — redrawn here at readable size. He takes the claims with a grain of salt (&ldquo;it runs a weaker model&rdquo;) and treats screenshots as ground truth for the UI, then feeds this diagram to the backend agent: &ldquo;make sure the architecture follows closely to how Grokbot does it … implement all the things we are missing.&rdquo;</figcaption>
+<p class="hand" style="margin-top:8px">the real product isn&rsquo;t the bots &#8212; it&rsquo;s the supervisor, scheduler, bus, guardrails &#8593;</p>
+</div>
+
+<!-- PAGE 5 : section 4 intro + VPS screenshot -->
+<div class="page">
+<h2>4. Deploy early and test in production</h2>
+<ul>
+<li>First milestone is just the UI running on localhost, compared side by side with the original: &ldquo;help me build a version of this UI and run it as a local host server … make it as close to the Grokbot UI as possible. Look at the attached image.&rdquo;</li>
+<li>Then: &ldquo;analyze the state of the project … how can we start deploying to our own VPS? What is the simplest way for you to get access to this VPS?&rdquo; — let the agent figure out the deployment path.</li>
+<li>Trademark issue? Rename everywhere: &ldquo;rename the repo, rename all the documentation both here and there, push to GitHub, and tell all the other threads we are renaming&rdquo; (they settle on &ldquo;Superbot&rdquo;).</li>
+<li>He tracks <strong>token spend as a KPI</strong>: after a lot of work, &ldquo;we&rsquo;ve used 1% of my Claude Code subscription.&rdquo;</li>
+</ul>
+<div class="shot"><div class="shot-h"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-left:6px">Hostinger — VPS · SSH keys</span></div>
+<div style="display:flex;background:#fff;color:#222"><div style="width:36%;padding:16px;border-right:1px solid #eee;color:#555">Select server<br><b style="color:#222">srv1602321.hstgr.cloud</b><br><br>&#9638; Overview<br>&#11042; Docker Manager<br>&#9881; Settings<br>&nbsp;&nbsp;Main settings · IP address<br>&nbsp;&nbsp;<b style="color:#222">SSH keys</b></div>
+<div style="flex:1;padding:18px"><b>Add SSH Key</b><p class="small" style="margin:6px 0">Paste your public SSH key below. SSH key content *</p><div style="border:1.5px solid #7a6ff0;border-radius:6px;height:48px"></div>
+<div style="background:#f7f7f7;border-radius:6px;padding:11px;margin-top:12px;font-size:9.3pt;line-height:1.6"><b>How to Generate SSH Key</b><br>1 &nbsp;<code style="background:#eee;padding:2px 7px;border-radius:4px">ssh-keygen -t ed25519</code><br>2 &nbsp;Press Enter for the default path<br>3 &nbsp;Set a passphrase (recommended)</div></div></div></div>
+<p class="cap"><span class="ts">15:30</span>Provisioning the VPS — screenshot redrawn. <span class="hand-dark">let the agent figure out the path in &#8593;</span></p>
+</div>
+
+<!-- PAGE 6 : SSH access order screenshot -->
+<div class="page">
+<div class="shot"><div class="shot-h"><span style="font-weight:800;color:#222">H HOSTINGER</span><span style="margin-left:auto" class="pill" style="color:#666">&#10022; Agent</span></div>
+<div style="display:flex;background:#fff;color:#222"><div style="flex:1.4;padding:18px">
+<div style="border:1px solid #e5e2da;border-radius:8px;padding:13px;margin-bottom:12px"><b>&#9744; Daily auto-backup</b> <span class="small">Recommended</span> <span style="float:right"><b>$6/mo</b></span><br><span class="small">Get your VPS data backed up every day, so it&rsquo;s always safe and easy to restore.</span></div>
+<b>Choose a server location</b><br><span class="small">Closest to you or your audience for optimal performance.</span>
+<div style="border:1px solid #ccc;border-radius:6px;padding:9px 12px;margin:8px 0">France <span style="float:right">&#8964;</span></div><span class="small">Good latency 47 ms</span>
+<p style="margin-top:14px"><b>Choose what to install</b> <span class="small">Optional</span><br><span class="small">Plain OS selected — change this later in the VPS dashboard.</span></p>
+<span class="badge">Plain OS</span> <span class="pill" style="color:#666;border-color:#ccc">Control panel</span> <span class="pill" style="color:#666;border-color:#ccc">Applications</span></div>
+<div style="flex:1;padding:18px;border-left:1px solid #eee"><b>Order summary</b>
+<div class="file"><span>KVM 2 plan · 24 months</span><b>$189.86</b></div>
+<div class="file"><span>Free domain</span><b>$0</b></div>
+<div class="file"><span>Taxes</span><b>$43.67</b></div>
+<div class="file"><span>Total</span><b>$233.53</b></div>
+<p style="background:#eef7ee;border-radius:6px;padding:10px;font-size:9.3pt">&#127903; You&rsquo;re saving $472.89</p>
+<p><span class="btn" style="background:#6c3df0;color:#fff;width:100%;text-align:center;padding:9px">Continue</span></p><p class="small">&#9638; 30-day money-back guarantee</p></div></div></div>
+<p class="cap"><span class="ts">18:30</span>Giving the agent SSH access — screenshot redrawn.</p>
+<div class="flow"><div class="flow-title">From localhost to production, in one sitting</div>
+<div class="fbox"><b>UI on localhost</b><span>side by side with the original — &ldquo;look at the attached image&rdquo;</span></div><div class="darrow">&#8595;</div>
+<div class="fbox"><b>Provision one VPS</b><span>frontend + backend + database + analytics on a single box</span></div><div class="darrow">&#8595;</div>
+<div class="fbox pink"><b>Rename to SuperBot</b><span>repo, docs, GitHub — and tell all the other threads</span></div></div>
+<figcaption><b>Figure 2.</b> Deploy early, test in production. Token spend is tracked as a KPI: &ldquo;we&rsquo;ve used 1% of my Claude Code subscription.&rdquo;</figcaption>
+</div>
+
+<!-- PAGE 7 : GitHub screenshots -->
+<div class="page">
+<h2>The finished thing: SuperBot on GitHub</h2>
+<div class="shot"><div class="shot-h"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-left:6px">github.com · davidondrej / superbot</span></div>
+<div style="background:#0d1117;padding:16px 18px"><div style="text-align:center;background:#f6f1e7;border-radius:10px;padding:24px 14px;color:#222">
+<div style="font-size:20pt"><span style="background:#2ec4a6;border-radius:10px;padding:3px 9px">&#129302;</span> <span style="background:#8b5cf6;border-radius:10px;padding:3px 9px">&#128720;</span> <span style="background:#3b82f6;border-radius:10px;padding:3px 9px">&#128126;</span></div>
+<div style="font-size:22pt;font-weight:800;margin:8px 0">SuperBot <span class="badge">open source</span></div>
+<div class="small">AI teammates with their own computer. Self-hosted, on any agent.</div>
+<p style="font-size:9.3pt;margin:10px 0 0">A team of AI Bots that work for you. Each one has a name, a job, memory, and a real computer. <b>Open source. Self-hosted on your VPS.</b></p></div>
+<p class="small" style="color:#8b949e;margin-top:10px">An open-source alternative to Grok Bot. Not affiliated with xAI or X. &ldquo;Grok&rdquo; is a trademark of xAI.</p></div></div>
+<p class="cap"><span class="ts">31:30</span>The open-source repository on GitHub — redrawn.</p>
+<div class="shot"><div class="shot-h"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-left:6px">superbot · Public</span><span style="margin-left:auto"><span class="pill">Fork 0</span><span class="pill">Star 0</span></span></div>
+<div style="background:#0d1117;padding:12px 18px;color:#c9d1d9">
+<div class="file" style="border-color:#21262d"><span>&#128193; .agents/skills · .claude · docs</span><span class="small">Initial repo setup / rename to SuperBot</span></div>
+<div class="file" style="border-color:#21262d"><span>&#128193; grok-bot-internals</span><span class="small">Rename project to SuperBot</span></div>
+<div class="file" style="border-color:#21262d"><span>&#128193; server</span><span class="small">Add Rust backend: harness-agnostic Bot server…</span></div>
+<div class="file" style="border-color:#21262d"><span>&#128193; web</span><span class="small">Rename project to SuperBot</span></div>
+<div class="file" style="border-color:#21262d"><span>&#128196; AGENTS.md · Cargo.toml · README.md · LICENSE</span><span class="small">Rust-first, documented, open source</span></div>
+</div></div>
+<p class="cap"><span class="ts">56:00</span>The finished SuperBot page — redrawn.</p>
+<p class="hand">his own graphics, not copies &#8212; design your own instead</p>
+</div>
+
+<!-- PAGE 8 : section 5 -->
+<div class="page">
+<h2>5. Orchestrating the fleet</h2>
+<p>Eight moves keep a large fleet legible to the person running it.</p>
+<ul>
+<li><strong>Room CLI</strong> lets an agent read what other agents built, rebase onto the latest main, and report what matters next: &ldquo;read through the other threads … tell me what really matters that we need to implement next.&rdquo;</li>
+<li><strong>No meat proxy:</strong> &ldquo;use Room CLI and send him this yourself&rdquo; — don&rsquo;t relay messages between agents.</li>
+<li><strong>Name and archive threads:</strong> slash-rename each thread to what it does, close and archive finished ones.</li>
+<li><strong>Right-size the effort:</strong> high for small changes, extra high for bigger ones; &ldquo;don&rsquo;t overthink it. Just finish the plan in a minimal and efficient way.&rdquo;</li>
+<li><strong>Add &ldquo;don&rsquo;t overthink it&rdquo; to prompts.</strong> Agents will happily spend 50 minutes on a five-minute task and bloat an internal tool with 1,000 tests and CI. Humans supply proportionality.</li>
+<li><strong>Cross-harness review:</strong> for medium/large changes, run GPT review — a subagent using a <i>different</i> harness/model (Codex CLI) as reviewer.</li>
+<li><strong>Design with agents too:</strong> screenshot an ugly UI &#8594; &ldquo;show me four different designs&rdquo; &#8594; pick one and iterate; avatars in SVG, four sets, same colours &#8594; &ldquo;go with the robots direction, show me four variations.&rdquo;</li>
+<li>He explicitly refuses to copy the original&rsquo;s graphics: design your own instead.</li>
+</ul>
+<div class="flow"><div class="flow-title">Agents talk to agents — you don&rsquo;t relay</div>
+<div class="fbox"><b>Agent A finishes work</b><span>backend changes land on main</span></div><div class="darrow">&#8595;</div>
+<div class="fbox pink"><b>Room CLI</b><span>reads other threads, rebases onto latest main</span></div><div class="darrow">&#8595;</div>
+<div class="fbox"><b>Agent B reports back</b><span>&ldquo;what really matters that we need to implement next&rdquo;</span></div></div>
+<figcaption><b>Figure 3.</b> Coordination is a tool call between agents. You stay out of the relay; named, archived threads keep the fleet readable.</figcaption>
+</div>
+
+<!-- PAGE 9 : bot screenshots -->
+<div class="page">
+<h2>Creating bots, inside the app</h2>
+<div class="shot"><div class="shot-h"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-left:6px">Create New Bot</span></div>
+<div style="display:flex;background:#111"><div style="width:26%;padding:14px;border-right:1px solid #2c2c2c" class="side"><div>Assistant</div><div>Hidden Bots · 0</div></div>
+<div style="flex:1;padding:16px;text-align:center;background:#0f0f0f"><div style="font-size:28pt;color:#f2762e">&#10022;</div>
+<div style="background:#2a2a2a;border:1px solid #3d3d3d;border-radius:8px;padding:9px;max-width:300px;margin:8px auto;color:#ddd">David&rsquo;s New Bot</div>
+<div style="font-size:16pt;color:#f2762e;letter-spacing:7px">&#9679; &#9679; &#9679; &#10022; &#9679;<br>&#9679; &#9679; &#9679; &#9679; &#9679;</div>
+<p style="margin:10px 0"><span class="av" style="background:#fff"></span><span class="av" style="background:#b08968"></span><span class="av" style="background:#e05555"></span><span class="av" style="background:#f2762e"></span><span class="av" style="background:#f2c14e"></span><span class="av" style="background:#4caf6d"></span><span class="av" style="background:#2ec4a6"></span><span class="av" style="background:#3b82f6"></span><span class="av" style="background:#8b5cf6"></span><span class="av" style="background:#ec407a"></span></p>
+<p class="small" style="color:#999">Runs on <span class="pill">Claude Code &#8964;</span> <span class="pill">Cancel</span> <span class="btn">Create</span></p></div></div></div>
+<p class="cap"><span class="ts">35:30</span>Agent configuration and keys — screenshot redrawn.</p>
+<div class="shot"><div class="shot-h"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-left:6px">Technical Explainer</span><span style="margin-left:auto" class="pill">Share</span></div>
+<div style="display:flex;background:#111"><div style="width:28%;padding:14px;border-right:1px solid #2c2c2c" class="side"><div>&#9899; Grok Bot</div><div><span class="av" style="background:#5ec97a"></span>Calorie Tracker</div><div style="background:#2a2a2a;border-radius:6px;padding:6px;color:#fff">&#10022; Technical Explainer</div><div><span class="av" style="background:#f2a541"></span>Time Auditor</div><div><span class="av" style="background:#e05555"></span>David Todoist</div><div><span class="av" style="background:#6a8caf"></span>GitHub Viewer</div></div>
+<div style="flex:1;padding:16px;background:#0f0f0f"><div class="msg">Checking my computer&rsquo;s specs now.</div>
+<div class="msg">&bull; OS: Debian 13 (trixie), Linux kernel 6.12, x86_64<br>&bull; CPU: 8 cores of an Intel Xeon, AVX2 and AVX-512<br>&bull; RAM: 15 GB with no swap · ~2 GB free<br>&bull; Disk: 128 GB · 8 GB used, 120 GB free · GPU: none<br><i>The core idea: one shared machine, but every Bot gets its own screen on it.</i></div>
+<div class="bubble">tell me about your VM, what are all the specs?</div></div></div></div>
+<p class="cap"><span class="ts">46:30</span>Adding the bot to a room — the bot answering about its own VM. Screenshot redrawn.</p>
+</div>
+
+<!-- PAGE 10 : section 6 loops -->
+<div class="page">
+<h2>6. Agent loops: remove yourself from the loop</h2>
+<p>He says he has ~40 loops running and calls this the next era (&ldquo;2027 is about agent loops&rdquo;). Creating one is a single plain-English conversation:</p>
+<div class="quote">&ldquo;Create a new agent loop for this repo that runs three times a day. Check if everything is stable and up and running. If there&rsquo;s any obvious, clear error, just fix it. Make sure it&rsquo;s a cloud loop, only cloud threads, Opus 5.5 high. Do a test run immediately.&rdquo;</div>
+<p>Then you just talk to the loop: &ldquo;this loop runs too frequently — reduce it by 40%&rdquo;, &ldquo;it always answers too long — make it much more concise.&rdquo; A scans feature looks at past sessions and suggests two loops tailored to your patterns; his loop templates are one-click installable.</p>
+<div class="flow"><div class="flow-title">The loop, end to end</div>
+<div class="fbox"><b>Input</b><span>an issue or a repeated failure lands in the repo</span></div><div class="darrow">&#8595;</div>
+<div class="fbox"><b>Investigate</b><span>the loop reads the code, runs the tests and finds the cause</span></div><div class="darrow">&#8595;</div>
+<div class="fbox"><b>Fix</b><span>an obvious fix is pushed straight to main</span></div><div class="darrow">&#8595;</div>
+<div class="fbox pink"><b>You decide</b><span>big product decisions are left for a human — &ldquo;you need to make these core decisions yourself,&rdquo; e.g. whether auto-push is allowed</span></div></div>
+<figcaption><b>Figure 4.</b> Typical loop logic: issue &#8594; investigate &#8594; obvious fix to main &#8594; only big decisions left for you. Even at his speed, <b>the human is the bottleneck</b>.</figcaption>
+</div>
+
+<!-- PAGE 11 : dashboard + cheat sheet + reference (fits one page) -->
+<div class="page">
+<div class="shot"><div class="shot-h"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-left:6px">&infin; Loops · cloudroom.</span></div>
+<div style="display:flex;background:#0f0f0f;color:#ddd"><div style="width:28%;padding:14px;border-right:1px solid #2c2c2c" class="side"><div>+ New thread</div><div>&#9711; Plugins</div><div style="color:#b6f09c">&infin; Loops</div><div style="color:#b6f09c">&nbsp;&nbsp;Scans NEW</div><hr style="border-color:#333;margin:10px 0"><div>super bot design review</div><div>github repo action items</div><div>deploy</div></div>
+<div style="flex:1;padding:16px"><div style="font-size:15pt;font-weight:700;color:#fff">See how you actually work.</div>
+<div class="row" style="margin-top:10px"><div class="msg" style="background:#1a1a1a"><b style="color:#e8a07a">&#10033; Claude Code</b><br><span style="font-size:15pt;color:#fff">1,748</span> sessions</div><div class="msg" style="background:#1a1a1a"><b style="color:#7aa8e8">&#9632; OpenCode</b><br><span style="font-size:15pt;color:#fff">1,162</span> sessions</div></div>
+<p class="small" style="color:#999">The dashboard: Loops overview, Scans and agent sessions — screenshot redrawn.</p></div></div></div>
+<h2 style="margin-top:18px">7. Prompt / technique cheat sheet</h2>
+<p>Phrases he repeats, roughly in order of use:</p>
+<ul>
+<li>&ldquo;Be very concise.&rdquo; / &ldquo;make all answers very concise and always answer in short plain English.&rdquo;</li>
+<li>&ldquo;This is what Grokbot revealed about his internal workings. Document this in concise, modular background files.&rdquo;</li>
+<li>&ldquo;Look at the attached image.&rdquo; (screenshots beat prose for UI and bug reports)</li>
+<li>&ldquo;Read through all other agents&rdquo; / &ldquo;use Room CLI and send him this yourself.&rdquo;</li>
+<li>&ldquo;Don&rsquo;t overthink it. Just finish the plan in a minimal and efficient way.&rdquo;</li>
+<li>&ldquo;Give me four different designs.&rdquo; / &ldquo;show me four variations of that.&rdquo;</li>
+<li>&ldquo;Add a note in all places where it makes sense that we need to rename the project at the end.&rdquo;</li>
+<li>&ldquo;Check if the GitHub repo is properly set as remote origin, and if so push everything.&rdquo;</li>
+<li>&ldquo;Create a new agent loop … runs three times a day … do a test run immediately.&rdquo;</li>
+</ul>
+</div>
+
+<!-- PAGE 12 : reference -->
+<div class="page">
+<h2>Tool / skill map</h2>
+<p>The toolkit, as described in the video.</p>
+<table style="font-size:9.8pt"><tr><th style="width:38%">Thing</th><th>Role</th></tr>
+<tr><td><strong>Multi-agent ADE (Cloudroom in transcript)</strong></td><td>Any harness, local + cloud agents, isolated sandboxes</td></tr>
+<tr><td><strong>Mac Access</strong></td><td>Let cloud agents act on your machine when needed</td></tr>
+<tr><td><strong>Room CLI</strong></td><td>Agents read other threads, rebase, coordinate without you</td></tr>
+<tr><td><strong>file tree, code base architecture skills</strong></td><td>Keep a high-level grasp of the repo without reading every file</td></tr>
+<tr><td><strong>self archive skill</strong></td><td>Finished agent archives itself; no thread cleanup by hand</td></tr>
+<tr><td><strong>designs skill</strong></td><td>Inline rendered UI/branding options for iteration</td></tr>
+<tr><td><strong>GPT review skill</strong></td><td>Cross-harness reviewer subagent on bigger changes</td></tr>
+<tr><td><strong>create loop skill / scans</strong></td><td>Build agent loops; discover repetitive workflows from session history</td></tr>
+<tr><td><strong>Raycast snippets · VPS</strong></td><td>Fire long repeated prompts instantly · self-host the whole stack and test in production</td></tr></table>
+<hr style="margin:12px 0">
+<h2>Transferable principles</h2>
+<table style="margin-top:4px;font-size:9.8pt"><tr><th style="width:8%">#</th><th>Principle</th></tr>
+<tr><td><b style="color:#b03024">1</b></td><td>Parallel, isolated agents with clear roles beat one long conversation.</td></tr>
+<tr><td><b style="color:#b03024">2</b></td><td>A screenshot + &ldquo;look at the attached image&rdquo; is often the whole spec.</td></tr>
+<tr><td><b style="color:#b03024">3</b></td><td>Pay for frontier models and use every subscription you already own; harness agnosticism is leverage.</td></tr>
+<tr><td><b style="color:#b03024">4</b></td><td>Ship to production early and iterate there; don&rsquo;t live in planning or local testing.</td></tr>
+<tr><td><b style="color:#b03024">5</b></td><td>Humans set taste, proportionality and the irreversible decisions; agents supply volume.</td></tr>
+<tr><td><b style="color:#b03024">6</b></td><td>Use agents for design, marketing and operations too, not just code.</td></tr>
+<tr><td><b style="color:#b03024">7</b></td><td>Replace repeated work with agent loops.</td></tr></table>
+<hr style="margin:12px 0">
+<h2>The one-paragraph version</h2>
+<p>Run many isolated agents in parallel, specify with screenshots instead of prose, deploy to production almost immediately, then encode repetitive work into agent loops so the human stops being the bottleneck. Start the fleet before the plan, ask the product how it works, ship it to a VPS — and let loops handle everything repetitive and safe to automate.</p>
+</div>
+
+</body></html>

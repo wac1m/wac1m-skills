@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>your-title-here</title>
+<style>
+@page { size:A4; margin:18mm 18mm 16mm 18mm;
+ @bottom-left { content:"your-short-title"; font-family:"Noto Sans",Arial,sans-serif; font-size:8.5pt; color:#999; }
+ @bottom-right { content:counter(page) " / " counter(pages); font-family:"Noto Sans",Arial,sans-serif; font-size:8.5pt; color:#999; } }
+*{box-sizing:border-box}
+body{font-family:"Noto Sans","Liberation Sans",Arial,sans-serif;font-size:10.8pt;line-height:1.62;color:#222;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{break-after:page;page-break-after:always}
+.page:last-child{break-after:auto}
+h1{font-size:25pt;line-height:1.16;letter-spacing:-.02em;margin:4px 0 10px;font-weight:700}
+h2{font-size:16pt;line-height:1.25;letter-spacing:-.01em;margin:0 0 10px;font-weight:700}
+h3{font-size:12pt;margin:20px 0 7px;font-weight:700}
+p{margin:0 0 9px}
+.kicker{color:#b03024;font-weight:700;letter-spacing:.14em;font-size:9pt;text-transform:uppercase}
+.kicker-line{width:56px;height:3px;background:#b03024;margin:8px 0 14px}
+.meta{color:#777;font-size:10.5pt;line-height:1.55}
+.meta a{color:#777;text-decoration:none}
+.note{color:#888;font-style:italic;font-size:9.8pt;line-height:1.55}
+.hand{font-family:"Kalam",cursive;color:#b03024;font-size:12.5pt;line-height:1.35}
+.hand-dark{font-family:"Kalam",cursive;color:#333;font-size:11.5pt}
+hr{border:none;border-top:1px solid #ddd;margin:18px 0}
+ul{margin:0 0 12px;padding-left:18px} li{margin-bottom:6px} li::marker{color:#b03024}
+table{width:100%;border-collapse:collapse;font-size:10.3pt;line-height:1.5;margin:12px 0}
+th{background:#f1f1f4;text-align:left;padding:8px 10px;font-size:10pt}
+td{padding:6px 10px;border-top:1px solid #e3e3e7;vertical-align:top}
+.quote{border-left:3px solid #b03024;background:#fdf6f3;padding:12px 16px;margin:14px 0;font-size:10.8pt}
+figcaption{font-size:9.8pt;color:#888;font-style:italic;line-height:1.55;margin-top:10px}
+/* Pocock-style flow boxes */
+.flow{margin:14px 0}
+.flow-title{color:#b03024;font-weight:700;font-size:11pt;margin-bottom:12px}
+.fbox{background:#eef0f7;border:1px solid #ccd1e4;border-radius:6px;padding:11px 16px;margin:0 auto;max-width:88%}
+.fbox.wide{max-width:100%}
+.fbox.pink{background:#fdf0ee;border-color:#e3b8b0}
+.fbox.white{background:#fff}
+.fbox b{display:block;font-size:11pt;margin-bottom:2px}
+.fbox span{color:#555;font-size:10pt;line-height:1.5}
+.darrow{text-align:center;color:#999;font-size:13pt;line-height:1.25;margin:3px 0}
+.row{display:flex;gap:14px}.row>*{flex:1}
+.row .arrow{align-self:center;text-align:center;color:#999;flex:0 0 24px;font-size:14pt}
+.ts{display:inline-block;background:#b03024;color:#fff;font-weight:700;font-size:8.5pt;padding:2px 7px;border-radius:3px;margin-right:8px;font-family:"Noto Sans",Arial}
+/* screenshot redraws */
+.shot{border:1.5px solid #222;border-radius:6px;overflow:hidden;font-size:9.3pt;line-height:1.5;margin:12px 0 6px}
+.shot-h{background:#f4f4f4;padding:7px 12px;border-bottom:1px solid #ddd;display:flex;gap:6px;align-items:center;color:#666;font-size:9pt}
+.dot{width:9px;height:9px;border-radius:50%;background:#ccc}.dot.r{background:#e05545}.dot.y{background:#e0b045}.dot.g{background:#4caf6d}
+.shot-b{padding:16px 18px;background:#111;color:#ddd}
+.msg{background:#262626;border-radius:8px;padding:10px 13px;margin:9px 0;color:#ccc;max-width:92%}
+.bubble{background:#2e5aa8;color:#fff;border-radius:10px;padding:8px 12px;max-width:72%;margin:10px 0 10px auto}
+.pill{display:inline-block;border:1px solid #555;border-radius:20px;padding:3px 10px;color:#bbb;margin:3px 3px 0 0;font-size:8.5pt}
+.btn{display:inline-block;background:#b6f09c;color:#111;font-weight:700;border-radius:6px;padding:4px 11px;font-size:9pt}
+.side{color:#999}.side div{padding:4px 0}.side .on{color:#fff}
+.botgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.bot{border:1px solid #d5d5dd;border-radius:5px;padding:8px;font-size:7.8pt;line-height:1.45;background:#fff;color:#333}
+.av{width:14px;height:14px;border-radius:50%;display:inline-block;vertical-align:-3px;margin-right:4px}
+.tag{display:inline-block;background:#222;color:#fff;border-radius:10px;padding:2px 8px;font-size:7.6pt;margin:2px 2px 2px 0}
+.tag.red{background:#c0392b}
+.file{display:flex;justify-content:space-between;gap:12px;padding:7px 2px;border-bottom:1px solid #e8e8ec;font-size:9.3pt}
+.badge{background:#111;color:#fff;border-radius:11px;padding:2px 9px;font-size:8.5pt}
+.toc div{display:flex;justify-content:space-between;padding:5.5px 0;border-bottom:1px dotted #c9c9cf;font-size:10.3pt}
+.toc .n{color:#b03024;font-weight:700;margin-right:12px}
+.cap{font-size:10pt;color:#888;margin:6px 0 0}
+.small{font-size:9.3pt;color:#777;line-height:1.5}
+.arch{border:1.5px solid #333;border-radius:8px;padding:14px;background:#fff}
+</style></head><body>
+
+<!-- PAGE 1 : title + summary + COMPLETE contents (must fit entirely on this page) -->
+<div class="page">
+<div class="kicker">Field Guide · Month Year</div><div class="kicker-line"></div>
+<h1>Your title here</h1>
+<p class="meta">Creator · duration · source-video title<br>One-line subtitle.</p>
+<h3 style="color:#b03024;margin-top:22px">Summary and notes</h3>
+<p><strong>Thesis sentence, bolded — the whole argument in one breath.</strong></p>
+<p>Two or three sentences of framing. Separate method from pitch/sponsorship if present.</p>
+<h3 style="margin-top:18px">Contents</h3>
+<div class="toc">
+<div><span><span class="n">01</span>First section</span><span>2</span></div>
+<div><span><span class="n">02</span>Second section</span><span>2</span></div>
+<div><span>Tool / skill map</span><span>NN</span></div>
+<div><span>The one-paragraph version</span><span>NN</span></div>
+</div>
+<p class="hand" style="margin-top:16px">one handwritten margin note, max</p>
+</div>
+
+<!-- PAGE 2 : sections, flow diagram (vertical boxes, pink = human/warning step) -->
+<div class="page">
+<h2>1. First section title</h2>
+<p>Body copy. <strong>Bold the load-bearing phrases.</strong></p>
+<div class="quote">&ldquo;A verbatim pull-quote from the source.&rdquo;</div>
+<div class="flow"><div class="flow-title">Flow title, red</div>
+<div class="fbox"><b>Step label</b><span>one grey gloss line</span></div><div class="darrow">&#8595;</div>
+<div class="fbox pink"><b>Human step</b><span>the decision a person still owns</span></div></div>
+<figcaption><b>Figure 1.</b> Caption explaining the diagram, italic grey.</figcaption>
+</div>
+
+<!-- PAGE 3 : screenshot panel TEMPLATE — redraw the UI, NEVER include the person/facecam -->
+<div class="page">
+<h2>2. Second section title</h2>
+<div class="shot"><div class="shot-h"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-left:6px">App name — what this screen is</span></div>
+<div style="display:flex;background:#111;color:#ddd">
+<div style="width:30%;padding:14px;border-right:1px solid #2c2c2c" class="side"><div class="on">Sidebar item</div><div>Another item</div></div>
+<div style="flex:1;padding:18px;background:#0f0f0f"><div class="msg">A chat/message bubble with the real content.</div><div class="bubble">The user's short reply.</div></div>
+</div></div>
+<p class="cap"><span class="ts">00:00</span>Caption with the source timestamp — screenshot redrawn, person removed.</p>
+</div>
+
+<!-- FINAL PAGE : reference tables + one-paragraph version (must fit one page) -->
+<div class="page">
+<h2>Tool / skill map</h2>
+<table><tr><th style="width:38%">Thing</th><th>Role</th></tr>
+<tr><td><strong>Thing name</strong></td><td>What it does</td></tr></table>
+<hr style="margin:12px 0">
+<h2>The one-paragraph version</h2>
+<p>Everything above, compressed into a single paragraph.</p>
+</div>
+
+</body></html>
