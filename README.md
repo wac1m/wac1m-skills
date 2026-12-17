@@ -7,8 +7,9 @@ Reusable agent skills by wac1m. Each skill is a folder with a `SKILL.md`
 
 ### [`pdf-redraw-diagrams`](skills/pdf-redraw-diagrams/SKILL.md)
 
-Recreate a source PDF — especially a video-notes/field-guide PDF full of
-screenshots and pictured diagrams — as a clean, spacious **diagrams edition**:
+Turn **any source** — a YouTube or local video, a `.md` file, a folder of
+pictures/screenshots, a website, or an existing PDF — into a clean, spacious
+**PDF diagrams edition** to read instead of re-watching:
 
 - every picture in the reference is analysed first, then converted:
   screenshots become legible redrawn UI panels, pictured diagrams (whiteboard

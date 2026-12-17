@@ -1,11 +1,25 @@
 ---
 name: pdf-redraw-diagrams
-description: Recreate a source PDF (especially a video-notes/field-guide PDF full of screenshots and pictured diagrams) as a clean, spacious diagrams edition — analysing every picture in the reference, turning screenshots into legible redrawn UI panels and pictured diagrams into clean flow boxes, with hand-planned page breaks, Apple-like sans typography, handwritten annotations, and no reproduced video frames or on-camera person. Use when asked to recreate, redesign, restyle, or rebuild a PDF; to convert the screenshots/diagrams inside a PDF into diagrams; or to apply the "Matt Pocock / All Code Is Slop" house style to a source document.
+description: Turn ANY source — a YouTube or local video, a .md/markdown file, a folder of pictures/screenshots, a website, or an existing PDF — into a clean, spacious PDF "diagrams edition" the user reads instead of re-watching. Analyse the source's visuals, turning screenshots into legible redrawn UI panels and pictured diagrams into clean flow boxes, with hand-planned page breaks, Apple-like sans typography, handwritten annotations, and no reproduced video frames or on-camera person. Use when asked to make a PDF from a video/.md/images/website/PDF; to recreate, redesign or restyle a PDF; to convert screenshots/diagrams in any source into diagrams; or to apply the "Matt Pocock / All Code Is Slop" house style.
 ---
 
 # PDF Redraw Diagrams — the diagrams-edition workflow
 
-Rebuild a source PDF as an original, spacious **diagrams edition**: same content and argument, new layout, every picture re-thought instead of copied. Proven on *How David Andre reverse-engineered Grokbot* (source PDF → Pocock-style 12-page field guide, `assets/example-grokbot-field-guide.html` + `examples/`).
+Turn any source into an original, spacious **PDF diagrams edition**: same content and argument, new layout, every visual re-thought instead of copied. The deliverable is always a **PDF to read** — the user watches a video once, then reads its PDF. Proven on *How David Andre reverse-engineered Grokbot* (source PDF → Pocock-style 12-page field guide, `assets/example-grokbot-field-guide.html` + `examples/`), but PDF-in is only one intake — see "Start from anything" below.
+
+## Start from anything (source-agnostic intake)
+
+The workflow after intake is identical no matter what you were handed. Normalise the source first (`references/source-intake.md` has the per-source recipes):
+
+| You were given | Intake → normalised material |
+|---|---|
+| **YouTube / local video** (`mp4`, link) | Transcript with timestamps (captions, or transcribe local audio chunk-by-chunk offline) + a timestamped inventory of the on-screen visuals worth keeping (UI shown, diagrams, slides). Section the transcript into chapters; each visual moment becomes a figure slot at its timestamp. |
+| **`.md` / markdown file** | Headings → Contents/page units; prose → body copy; code/tables preserved; embedded/keyboard-described images → figure inventory. |
+| **A bunch of pictures** (screenshots, photos of slides/whiteboards, images with text) | Read *every* image twice: the text in it (transcribe verbatim) and the visual structure (boxes, arrows, groupings). Order them as given (or by any numbering/timestamps); the sequence becomes the document outline. |
+| **A website / URL** | Fetch the page(s): headings, prose, tables, and images in reading order. One page/site section ≈ one page unit. Rebuild its visuals as diagrams — never hotlink/embed its images. |
+| **An existing PDF** | Extract text + inventory every picture (the original Grokbot route). |
+
+Whatever the intake, you end step 1 with the same three artifacts: **(a)** full text, **(b)** an ordered outline that becomes the Contents, **(c)** a timestamped/ordered visual inventory where each entry says what it shows and the idea it carries. Everything downstream is source-blind.
 
 ## Non-negotiable rules
 
@@ -33,10 +47,10 @@ Full tokens in `references/style-reference.md`; starter CSS in `assets/template.
 
 ## Workflow
 
-### 1. Read the source like an editor, not a photocopier
-- Extract all text. List every section in order — that list becomes the Contents.
-- **Inventory every picture** in the reference/source PDF: for each, note timestamp (if any), what it *shows* (UI? architecture? a person?), and the idea it carries. This inventory drives the figure list. Example from the Grokbot build: 12:30 whiteboard architecture → full-page diagram; 04:30 voice-prompting frame → Cloudroom UI panel with the person removed; 15:30/18:30 Hostinger screens → VPS/SSH panels; 31:30/56:00 GitHub → repo panels; 35:30/42:30/46:30 app screens → bot-creation panels; loops dashboard → dashboard panel.
-- Note the *reference style* PDF separately if the user supplies one (fonts, colours, box shapes, heading hierarchy, footer). The reference governs look; the source governs content.
+### 1. Read the normalised source like an editor, not a photocopier
+- Work from the intake artifacts: full text, ordered outline (= Contents), visual inventory. For video, chapter the transcript first — chapters become sections, timestamped visual moments become figure slots. For pictures-only input, the image order *is* the outline.
+- **Inventory every visual**: for each, note timestamp/order, what it *shows* (UI? architecture? a person?), and the idea it carries. This inventory drives the figure list. Example from the Grokbot build: 12:30 whiteboard architecture → full-page diagram; 04:30 voice-prompting frame → Cloudroom UI panel with the person removed; 15:30/18:30 Hostinger screens → VPS/SSH panels; 31:30/56:00 GitHub → repo panels; 35:30/42:30/46:30 app screens → bot-creation panels; loops dashboard → dashboard panel.
+- Note the *reference style* separately if the user supplies one (a PDF to match, screenshots of a style they like — fonts, colours, box shapes, heading hierarchy, footer). The reference governs look; the source governs content. With no reference, use the default house style below.
 
 ### 2. Convert each picture (the core move)
 **Screenshot → UI panel.** Recreate only the meaningful chrome in HTML/CSS: window bar with three dots, sidebar, input box, buttons, chat bubbles, file rows, order-summary lines. Keep real labels/numbers from the source (specs, prices, counts) — they are information. Delete: the person's facecam, webcam watermarks, video-player chrome, unrelated desktop clutter. Caption it with its timestamp chip.
@@ -67,4 +81,5 @@ Render sample pages to PNG (`pdftoppm -png -r 55`) and actually look: index comp
 - `assets/template.html` — blank house-style skeleton (CSS + page-1 contents pattern + flow/screenshot/architecture components). Start every build from it.
 - `assets/example-grokbot-field-guide.html` — the complete worked example this skill was extracted from (David Andre / Grokbot, 12 pp.).
 - `references/style-reference.md` — exact tokens, component specs, and the page-plan of the example.
+- `references/source-intake.md` — per-source intake recipes (video / .md / pictures / website / PDF) that normalise anything into text + outline + visual inventory before the shared workflow runs.
 - `scripts/render.sh` — one-command render + page-boundary report.
